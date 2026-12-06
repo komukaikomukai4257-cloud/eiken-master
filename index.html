@@ -490,20 +490,20 @@ const canSound=()=>audioReady||hasTTS;
 /* 自動：端末に高品質な英語音声（米・英）があればそれを使い、なければ録音音声 */
 function devVoice(){const lang=S.acc==='UK'?'en-GB':'en-US';return voices.find(v=>v.lang.replace('_','-')===lang)}
 function useDevice(){if(!hasTTS)return false;if(S.src==='tts')return true;if(S.src==='rec')return !audioReady;return !!devVoice()||!audioReady}
-function speak(t,slow){
+function speak(t,slow,done){
   const bank=AUD[S.acc]||AUD.US||AUD.UK,b64=bank&&bank[t],btn=document.getElementById('playBtn');
-  if(useDevice()){tts(t,slow);return}
+  if(useDevice()){tts(t,slow,done);return}
   if(b64){try{if(hasTTS)speechSynthesis.cancel()}catch(e){}
     player.pause();player.src='data:audio/mpeg;base64,'+b64;player.playbackRate=slow?0.7:S.rate/0.9;
-    if(btn)btn.classList.add('speaking');
-    const pr=player.play();if(pr&&pr.catch)pr.catch(()=>{if(btn)btn.classList.remove('speaking');tts(t,slow)});return}
-  tts(t,slow);
+    if(btn)btn.classList.add('speaking');player.onended=()=>{done&&done()};
+    const pr=player.play();if(pr&&pr.catch)pr.catch(()=>{if(btn)btn.classList.remove('speaking');tts(t,slow,done)});return}
+  tts(t,slow,done);
 }
-function tts(t,slow){
-  if(!hasTTS)return;
+function tts(t,slow,done){
+  if(!hasTTS){done&&done();return}
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const lang=S.acc==='UK'?'en-GB':'en-US';u.lang=lang;
     const v=voices.find(v=>v.lang.replace('_','-')===lang)||voices.find(v=>v.lang.toLowerCase().startsWith('en'));if(v)u.voice=v;
-    u.rate=slow?0.6:S.rate;const b=document.getElementById('playBtn');if(b){b.classList.add('speaking');u.onend=u.onerror=()=>b.classList.remove('speaking')}
+    u.rate=slow?0.6:S.rate;const b=document.getElementById('playBtn');if(b)b.classList.add('speaking');u.onend=u.onerror=()=>{if(b)b.classList.remove('speaking');done&&done()};
     speechSynthesis.speak(u)}catch(e){toast('音声を再生できませんでした')}
 }
 const ICO={spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -774,58 +774,81 @@ function pronStats(){const v=Object.entries(S.pron).filter(([id])=>BY[id]&&BY[id
   return `<section class="card"><h3>発音チャレンジ（英検4級）</h3><div class="stat3"><div><b>${v.length}</b><small>挑戦した単語</small></div><div><b>${v.length?avg:'—'}</b><small>平均（最高点）</small></div><div><b>${v.filter(x=>x.best>=90).length}</b><small>90点以上</small></div></div></section>`}
 function vPron(){
   const back='<button class="ghost" data-a="pronQuit">← ホーム</button>';
-  if(!PR){const weak=LW().filter(x=>S.pron[x.id]&&S.pron[x.id].best<80).length;
-    return back+`<h2>発音チャレンジ</h2><p class="mut">表示された英単語を、マイクボタンを押してから声に出して読みます。聞き取られた言葉とお手本を比べて、100点満点で採点します。</p>
+  if(!PR){const weak=LW().filter(x=>isRev(x.id)).length;
+    return back+`<h2>発音チャレンジ</h2><p class="mut">お手本の音声が流れたあと、そのまま英単語を声に出して読みます（ボタンを押す必要はありません）。100点で自動的に次の単語へ。100点が出ないときは同じ単語を最大5回まで練習し、100点に届かなかった単語は「復習枠」に入ります。</p>
     ${canMic()?'<p class="mut">初回はマイクの使用許可を求められます。「許可」を選んでください。</p>':`<div class="nott"><b>この画面では発音チャレンジが使えません</b><br>Chromeで開くと使えます。</div>`}
     ${pronStats()}<div style="display:grid;gap:10px"><button class="btn" data-a="pronGo" data-v="all" ${canMic()?'':'disabled'}>10語に挑戦する</button>
-    <button class="btn sub" data-a="pronGo" data-v="weak" ${canMic()&&weak?'':'disabled'}>80点未満の単語に再挑戦（${weak}語）</button></div>
+    <button class="btn sub" data-a="pronGo" data-v="weak" ${canMic()&&weak?'':'disabled'}>復習枠に挑戦（100点未満 ${weak}語）</button></div>
     <p class="mut" style="margin-top:14px">採点の目安：音声認識がお手本どおりの単語として聞き取れば100点。別の言葉として聞き取られた場合は、つづりと音の近さから点数を付けます（最高85点）。</p>`}
   const id=PR.ids[PR.i];
   if(!id){const r=PR.res,ks=Object.keys(r),avg=ks.length?Math.round(ks.reduce((a,k)=>a+r[k],0)/ks.length):0;
     return back+`<section class="card gold-edge" style="text-align:center"><span class="chip">発音チャレンジ</span><h2 style="margin-top:10px">${avg>=90?'すばらしい！':avg>=70?'よくできました！':'今日の挑戦が力になる！'}</h2><div class="score">${avg}<small>点</small></div><div class="mut">10語の平均点（各単語の最高点）</div></section>
-    <ul class="wl">${ks.map(k=>`<li><button class="spk" data-a="say" data-v="${esc(k)}">${ICO.spk}</button><span class="j"><span class="w">${esc(k)}</span>${esc(BY[k].ja)}</span><b style="color:var(--gold2)">${r[k]}点</b></li>`).join('')}</ul>
+    <ul class="wl">${ks.map(k=>`<li><button class="spk" data-a="say" data-v="${esc(k)}">${ICO.spk}</button><span class="j"><span class="w">${esc(k)}</span>${esc(BY[k].ja)}</span><b style="color:var(--gold2);white-space:nowrap">${r[k]}点${r[k]>=100?'':'<br><small class="mut">復習枠へ</small>'}</b></li>`).join('')}</ul>
     <div style="display:grid;gap:10px;margin-top:14px"><button class="btn" data-a="pronGo" data-v="all">もう一度10語に挑戦</button><button class="btn sub" data-a="pronQuit">ホームへ</button></div>`}
-  const x=BY[id],res=PR.cur,listening=REC&&!REC.done;
-  return `<div class="qtop"><button class="ghost" data-a="pronQuit">✕ 中断</button><span class="sp">発音チャレンジ　${PR.i+1} / ${PR.ids.length}</span></div><div class="bar"><i style="width:${PR.i*10}%"></i></div>
+  const x=BY[id],res=PR.cur,listening=REC&&!REC.done,ph=PR.phase;
+  const status=listening?'聞き取り中…　'+esc(REC.partial||''):ph==='model'?'お手本を聞いてね。終わったらすぐに読もう':ph==='next'?(res&&res.score===100?'100点！ 次の単語へ進みます…':'5回挑戦しました。次の単語へ進みます…'):ph==='retry'?'お手本のあとに、もう一度読んでみよう':!PR.auto?'一時停止中。「再開」を押すと続きから始めます':'';
+  return `<div class="qtop"><button class="ghost" data-a="pronQuit">✕ 中断</button><span class="sp">発音チャレンジ　${PR.i+1} / ${PR.ids.length}</span><span class="combo">${Math.min(PR.att+(ph==='next'?0:1),MAXA)}/${MAXA}回目</span></div><div class="bar"><i style="width:${PR.i*10}%"></i></div>
   <section class="card" style="margin-top:12px;text-align:center"><span class="chip">${CATS[x.cat]}</span><div class="pr-word en">${esc(x.w)}</div><div class="mut">${esc(x.ipa)}　${esc(x.ja)}</div>
-  <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm sub" data-a="say" data-v="${esc(x.w)}">${ICO.spk} お手本</button><button class="btn sm sub" data-a="pronSlow">ゆっくり</button></div></section>
-  <button class="mic ${listening?'on':''}" data-a="mic" aria-label="${listening?'録音を止める':'押して話す'}" ${canMic()?'':'disabled'}>${ICO.mic}</button>
-  <p class="heard" id="heard">${listening?'聞き取り中…　'+esc(REC.partial||''):res?'':'ボタンを押してから、単語を1回はっきり読もう'}</p>
-  ${res?(res.jp?`<div class="fb ng">日本語として聞き取られました。端末の音声入力の言語に英語を加えると、正しく採点できるようになります。</div>`:res.score==null?`<div class="fb ng">うまく聞き取れませんでした。静かな場所で、もう一度はっきり読んでみよう。</div>`:
-    `<div class="score">${res.score}<small>点</small></div><p class="heard">聞き取られた言葉：<b>${esc(res.heard)}</b></p><div class="fb ${res.score>=90?'ok':'ng'}">${pronMsg(res.score)}</div>`)
-    +`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px"><button class="btn sub" data-a="mic">もう一度</button><button class="btn" data-a="pronNext">${PR.i+1>=PR.ids.length?'結果を見る':'次の単語'}</button></div>`:''}`;
+  <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm sub" data-a="pronModel">${ICO.spk} お手本</button><button class="btn sm sub" data-a="pronSlow">ゆっくり</button></div></section>
+  <button class="mic ${listening?'on':''}" data-a="mic" aria-label="${listening?'聞き取りを止める':'今すぐ話す'}" ${canMic()?'':'disabled'}>${ICO.mic}</button>
+  <p class="heard" id="heard">${status}</p>
+  ${res?(res.jp?`<div class="fb ng">日本語として聞き取られました。もう一度、英語ではっきり読んでみよう。</div>`:res.score==null?`<div class="fb ng">うまく聞き取れませんでした。静かな場所で、はっきり読んでみよう。</div>`:
+    `<div class="score">${res.score}<small>点</small></div><p class="heard">聞き取られた言葉：<b>${esc(res.heard)}</b></p><div class="fb ${res.score>=100?'ok':'ng'}">${pronMsg(res.score)}</div>`):''}
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px"><button class="btn sub" data-a="pronPause">${PR.auto?'一時停止':'再開'}</button><button class="btn sub" data-a="pronNext">${PR.i+1>=PR.ids.length?'結果を見る':'スキップ'}</button></div>`;
 }
+const MAXA=5;
+const isRev=id=>{const p=S.pron[id];return !!p&&(p.rev!=null?p.rev:p.best<100)};
+/* お手本を流し、終わったら自動で聞き取りを始める */
+function pronPlay(slow){
+  if(!PR||!PR.ids[PR.i])return;discardRec();const tok=++PR.tok;PR.phase='model';render();
+  let fired=false;const goL=()=>{if(fired||!PR||PR.tok!==tok||PR.phase!=='model')return;fired=true;
+    if(!PR.auto){PR.phase='idle';return render()}
+    setTimeout(()=>{if(PR&&PR.tok===tok&&PR.phase==='model')startRec()},250)};
+  speak(BY[PR.ids[PR.i]].w,slow,goL);setTimeout(goL,slow?6500:4500);
+}
+function nextWord(){
+  if(!PR)return;discardRec();PR.tok++;const id=PR.ids[PR.i];if(id&&PR.res[id]==null)PR.res[id]=0;
+  if(id&&PR.res[id]<100){const q=S.pron[id]||(S.pron[id]={best:0,n:0});q.rev=true;save()} /* 100点に届かなかった単語は復習枠へ */
+  PR.i++;PR.att=0;PR.miss=0;PR.cur=null;PR.auto=true;PR.phase='idle';window.scrollTo(0,0);
+  if(PR.ids[PR.i])pronPlay();else render();
+}
+function discardRec(){const r=REC;REC=null;if(!r)return;r.done=true;clearTimeout(r.timer);try{if(r.sr)(r.sr.abort||r.sr.stop).call(r.sr);else if(DICT)DICT.stop().catch(()=>{})}catch(e){}}
 function updHeard(){const e=document.getElementById('heard');if(e&&REC)e.textContent='聞き取り中…　'+(REC.partial||'')}
 function startRec(){
   if(!canMic())return;
   if(REC&&!REC.done){stopRec();return}
   try{player.pause();if(hasTTS)speechSynthesis.cancel()}catch(e){}
-  REC={id:PR.ids[PR.i],text:'',partial:'',alts:[],done:false};PR.cur=null;
+  PR.tok++;PR.phase='listen';REC={id:PR.ids[PR.i],text:'',partial:'',alts:[],done:false};
   if(!DICT){ /* Chrome標準の音声認識（英語で聞き取る） */
     const r=new SRC();r.lang=S.acc==='UK'?'en-GB':'en-US';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;REC.sr=r;
     r.onresult=e=>{if(!REC||REC.done)return;let fin='',part='';const alts=[];
       for(let i=0;i<e.results.length;i++){const res=e.results[i];if(res.isFinal){fin+=res[0].transcript;for(let k=0;k<res.length;k++)alts.push(res[k].transcript)}else part+=res[0].transcript}
       if(part)REC.partial=part;if(fin){REC.text+=' '+fin;REC.alts=alts;finishRec()}else updHeard()};
-    r.onerror=e=>{if(!REC||REC.done)return;if(e.error==='not-allowed'||e.error==='service-not-allowed'){REC=null;toast('マイクの使用が許可されていません。ブラウザの設定で許可してください');render()}else finishRec()};
+    r.onerror=e=>{if(!REC||REC.done)return;if(e.error==='not-allowed'||e.error==='service-not-allowed'){REC=null;PR.auto=false;PR.phase='idle';toast('マイクの使用が許可されていません。ブラウザの設定で許可してください');render()}else finishRec()};
     r.onend=()=>{if(REC&&!REC.done)finishRec()};
-    try{r.start()}catch(e){REC=null;toast('録音を開始できませんでした。もう一度押してください');return render()}
+    try{r.start()}catch(e){REC=null;PR.auto=false;PR.phase='idle';toast('聞き取りを開始できませんでした。マイクボタンを押してください');return render()}
     REC.timer=setTimeout(()=>{if(REC&&!REC.done){stopRec();setTimeout(finishRec,1200)}},7000);
     return render();
   }
   let pr;try{pr=DICT.start()}catch(e){pr=Promise.reject(e)}
-  if(pr&&pr.catch)pr.catch(e=>{const c=e&&e.code||'';REC=null;toast(c==='not_granted'?'マイクの使用が許可されていません':'録音を開始できませんでした。もう一度押してください');render()});
+  if(pr&&pr.catch)pr.catch(e=>{const c=e&&e.code||'';REC=null;PR.auto=false;PR.phase='idle';toast(c==='not_granted'?'マイクの使用が許可されていません':'録音を開始できませんでした。もう一度押してください');render()});
   REC.timer=setTimeout(()=>{if(REC&&!REC.done){stopRec();setTimeout(finishRec,1200)}},7000);
   render();
 }
 function finishRec(){
-  if(!REC||REC.done)return;REC.done=true;clearTimeout(REC.timer);stopRec();
+  if(!REC||REC.done||!PR)return;REC.done=true;clearTimeout(REC.timer);stopRec();
   const id=REC.id,heard=(REC.text.trim()||REC.partial||'').trim();let r=scorePron(BY[id].w,heard);
   if(r.score!=null&&r.score<90&&REC.alts.some(a=>scorePron(BY[id].w,a).score>=95))r={score:90}; /* 候補の中にお手本の単語があればほぼ正解 */
   r.heard=heard;
   if(r.score!=null){const p=S.pron[id]||(S.pron[id]={best:0,n:0});p.n++;
-    if(r.score>=90&&p.best<90){addPts(10);toast('90点以上！ +10ポイント')}
-    p.best=Math.max(p.best,r.score);PR.res[id]=Math.max(PR.res[id]||0,r.score);save();if(r.score>=90)burst(r.score>=100?50:20)}
-  PR.cur=r;REC=null;render();
+    if(r.score>=100&&p.best<100){addPts(10);toast('100点！ +10ポイント')}
+    p.best=Math.max(p.best,r.score);if(r.score>=100)p.rev=false;PR.res[id]=Math.max(PR.res[id]||0,r.score);save();if(r.score>=90)burst(r.score>=100?50:20)}
+  PR.cur=r;REC=null;if(!PR)return;const tok=++PR.tok,later=(f,ms)=>setTimeout(()=>{if(PR&&PR.tok===tok)f()},ms);
+  if(r.score==null){PR.miss=(PR.miss||0)+1;if(PR.miss>=2){PR.auto=false;PR.phase='idle';toast('声が聞き取れなかったので一時停止しました')}else if(PR.auto){PR.phase='retry';later(pronPlay,2000)}else PR.phase='idle';return render()}
+  PR.miss=0;PR.att++;
+  if(r.score>=100||PR.att>=MAXA){PR.phase='next';render();return later(nextWord,r.score>=100?1500:2600)}
+  if(PR.auto){PR.phase='retry';later(pronPlay,2200)}else PR.phase='idle';
+  render();
 }
 /* ===================== 演出 ===================== */
 function burst(n){const fx=document.getElementById('fx'),cols=['#d6b25e','#f3dc9a','#ffffff','#e9967a'];
@@ -839,11 +862,13 @@ let tt;function toast(t){const e=document.getElementById('toast');e.textContent=
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.a,v=b.dataset.v;
   if(a==='go'){if(v==='pron'){PR=null;REC=null}return go(v)}
-  if(a==='pronGo'){let ids=LW().map(x=>x.id);ids=v==='weak'?shuf(ids.filter(id=>S.pron[id]&&S.pron[id].best<80)):shuf(ids).sort((p,q)=>(S.pron[p]?1:0)-(S.pron[q]?1:0));PR={ids:ids.slice(0,10),i:0,res:{},cur:null};REC=null;render();window.scrollTo(0,0);return speak(BY[PR.ids[0]].w)}
-  if(a==='mic')return startRec();
-  if(a==='pronSlow')return speak(BY[PR.ids[PR.i]].w,true);
-  if(a==='pronNext'){if(!PR.res[PR.ids[PR.i]])PR.res[PR.ids[PR.i]]=0;PR.i++;PR.cur=null;render();window.scrollTo(0,0);if(PR.ids[PR.i])speak(BY[PR.ids[PR.i]].w);return}
-  if(a==='pronQuit'){if(REC)stopRec();REC=null;PR=null;return go('home')}
+  if(a==='pronGo'){let ids=LW().map(x=>x.id);ids=v==='weak'?shuf(ids.filter(id=>isRev(id))):shuf(ids).sort((p,q)=>(S.pron[p]?1:0)-(S.pron[q]?1:0));discardRec();PR={ids:ids.slice(0,10),i:0,res:{},cur:null,att:0,miss:0,auto:true,tok:0,phase:'idle'};window.scrollTo(0,0);return pronPlay()}
+  if(a==='mic'){if(REC&&!REC.done)return stopRec();try{player.pause();if(hasTTS)speechSynthesis.cancel()}catch(e){}return startRec()}
+  if(a==='pronModel'){PR.auto=true;return pronPlay()}
+  if(a==='pronPause'){if(PR.auto){PR.auto=false;PR.tok++;discardRec();PR.phase='idle';try{player.pause();if(hasTTS)speechSynthesis.cancel()}catch(e){}return render()}PR.auto=true;PR.miss=0;return pronPlay()}
+  if(a==='pronSlow'){PR.auto=true;return pronPlay(true)}
+  if(a==='pronNext')return nextWord();
+  if(a==='pronQuit'){discardRec();PR=null;try{player.pause();if(hasTTS)speechSynthesis.cancel()}catch(e){}return go('home')}
   if(a==='lv'){if(S.lv!==v){S.lv=v;recCat='';save();toast('英検'+v+'級の単語に切り替えました')}return render()}
   if(a==='acc'){S.acc=v;save();render();if(SES&&VIEW==='quiz'){if(SES.q.kind!=='cloze'||SES.q.ans)speak(BY[SES.q.id].w);return}return speak('ubiquitous')}
   if(a==='say')return speak(v);
