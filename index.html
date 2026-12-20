@@ -79,7 +79,7 @@ h3{font-size:16px;color:var(--gold2)}
 .nott b{color:var(--gold2)}
 .nott code{display:block;margin:6px 0;padding:6px 8px;background:#0a1430;border-radius:8px;overflow-wrap:anywhere;font-size:13px}
 .spell{font-size:clamp(30px,9vw,40px);font-weight:700;color:var(--gold2)}
-.lvsel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.lvsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .lvsel button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:10px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg3)}
 .lvsel b{font-size:19px;color:var(--gold2)}.lvsel small{font-size:12px;color:var(--mut)}
 .lvsel button.on{background:var(--gold);border-color:var(--gold)}.lvsel button.on b,.lvsel button.on small{color:#1a1405}
@@ -441,9 +441,139 @@ adj:[
 const APPURL='https://claude.ai/artifact/A1yhKKuokTQjmGHXP3w4ka';
 const NOTT=`<div class="nott"><b>この画面では英語の音声が出ません</b><br>Claudeアプリ内で開くと、端末の読み上げ機能が使えません。<b>Chrome</b>（iPhoneは<b>Safari</b>）で次のリンクを開くと、音声付きで学習できます。<code>${'https://claude.ai/artifact/A1yhKKuokTQjmGHXP3w4ka'}</code><button class="btn sm" data-a="copyUrl">リンクをコピー</button><br><span class="mut">それまでの間は、英単語のつづりを表示して出題します。</span></div>`;
 const POS={'名':'名詞','動':'動詞','形':'形容詞','副':'副詞'};
-const CATS1=Object.assign({},CATS);Object.assign(CATS,CATS4);
-const W=[];[['1',RAW],['4',RAW4]].forEach(([lv,R])=>{for(const c in R)for(const r of R[c])W.push({lv,id:r[0],cat:c,w:r[0],ipa:r[1],pos:r[2],ja:r[3],ex:r[4],exj:r[5],syn:r[6],ant:r[7],conf:r[8]})});
-const LW=()=>W.filter(x=>x.lv===S.lv),LC=()=>Object.keys(S.lv==='4'?CATS4:CATS1);
+/* ===================== 語彙データ（英検3級レベル 120語） ===================== */
+const CATS3={lrn:'学校・学び・文化',com:'社会・地域・仕事',lif:'生活・健康・気持ち',trv:'旅行・交通・自然',vb3:'動詞',aj3:'形容詞・副詞'};
+const RAW3={
+lrn:[
+["experience", "/ɪkˈspɪriəns/", "名", "経験", "It was a great experience for me.", "それは私にとってすばらしい経験だった。", "—", "—", "experiment（実験）"],
+["information", "/ˌɪnfərˈmeɪʃən/", "名", "情報", "I found the information on the Internet.", "私はその情報をインターネットで見つけた。", "data", "—", "formation（形成）"],
+["language", "/ˈlæŋɡwɪdʒ/", "名", "言語、言葉", "How many languages can you speak?", "あなたは何か国語を話せますか。", "—", "—", "luggage（手荷物）"],
+["speech", "/spiːtʃ/", "名", "スピーチ、演説", "She made a speech in English.", "彼女は英語でスピーチをした。", "talk", "—", "speed（速さ）"],
+["contest", "/ˈkɑːntest/", "名", "コンテスト、競技会", "He won first prize in the contest.", "彼はそのコンテストで1位を取った。", "competition", "—", "context（文脈）"],
+["history", "/ˈhɪstəri/", "名", "歴史", "I'm interested in Japanese history.", "私は日本の歴史に興味がある。", "—", "—", "mystery（なぞ）"],
+["science", "/ˈsaɪəns/", "名", "科学、理科", "Science is my favorite subject.", "理科は私のいちばん好きな教科だ。", "—", "—", "silence（沈黙）"],
+["report", "/rɪˈpɔːrt/", "名", "報告（書）、レポート", "I have to write a report by Friday.", "私は金曜日までにレポートを書かなければならない。", "—", "—", "airport（空港）"],
+["exam", "/ɪɡˈzæm/", "名", "試験", "I passed the exam.", "私は試験に合格した。", "test", "—", "example（例）"],
+["idea", "/aɪˈdiːə/", "名", "考え、アイデア", "That's a good idea!", "それはいい考えだね！", "thought", "—", "ideal（理想的な）"],
+["tradition", "/trəˈdɪʃən/", "名", "伝統", "We should keep our traditions.", "私たちは伝統を守るべきだ。", "custom", "—", "translation（翻訳）"],
+["culture", "/ˈkʌltʃər/", "名", "文化", "I want to learn about foreign cultures.", "私は外国の文化について学びたい。", "—", "—", "vulture（ハゲワシ）"],
+["event", "/ɪˈvent/", "名", "行事、出来事", "Sports day is a big event at our school.", "運動会は私たちの学校の大きな行事だ。", "—", "—", "invent（発明する）"],
+["uniform", "/ˈjuːnɪfɔːrm/", "名", "制服", "We wear uniforms at school.", "私たちは学校で制服を着る。", "—", "—", "unicorn（ユニコーン）"],
+["graduate", "/ˈɡrædʒueɪt/", "動", "卒業する", "My brother will graduate from high school next March.", "兄は来年3月に高校を卒業する。", "finish school", "enter", "gradual（徐々の）"],
+["lesson", "/ˈlesən/", "名", "授業、レッスン", "I take piano lessons every Saturday.", "私は毎週土曜日にピアノのレッスンを受けている。", "class", "—", "lessen（減らす）"],
+["grade", "/ɡreɪd/", "名", "学年；成績", "What grade are you in?", "あなたは何年生ですか。", "—", "—", "great（すばらしい）"],
+["volunteer", "/ˌvɑːlənˈtɪr/", "名", "ボランティア", "We worked as volunteers at the park.", "私たちは公園でボランティアとして活動した。", "—", "—", "volume（音量）"],
+["project", "/ˈprɑːdʒekt/", "名", "計画、課題研究", "Our class started a new project.", "私たちのクラスは新しい課題研究を始めた。", "plan", "—", "protect（守る）"],
+["skill", "/skɪl/", "名", "技術、技能", "Reading is an important skill.", "読むことは大切な技能だ。", "ability", "—", "skull（頭蓋骨）"]],
+com:[
+["environment", "/ɪnˈvaɪrənmənt/", "名", "環境", "We must protect the environment.", "私たちは環境を守らなければならない。", "surroundings", "—", "entertainment（娯楽）"],
+["community", "/kəˈmjuːnəti/", "名", "地域社会", "He helps people in his community.", "彼は地域の人々を助けている。", "society", "—", "communication（伝達）"],
+["government", "/ˈɡʌvərnmənt/", "名", "政府", "The government made a new rule.", "政府は新しい決まりを作った。", "—", "—", "movement（運動）"],
+["company", "/ˈkʌmpəni/", "名", "会社", "My father works for a car company.", "父は自動車会社で働いている。", "firm", "—", "country（国）"],
+["office", "/ˈɔːfɪs/", "名", "事務所、会社", "She goes to the office by bus.", "彼女はバスで会社に行く。", "—", "—", "officer（役人・警察官）"],
+["customer", "/ˈkʌstəmər/", "名", "客、顧客", "The store has many customers on Sundays.", "その店は日曜日に多くの客が来る。", "—", "—", "costume（衣装）"],
+["police", "/pəˈliːs/", "名", "警察", "Call the police!", "警察を呼んで！", "—", "—", "policy（政策）"],
+["accident", "/ˈæksɪdənt/", "名", "事故", "He was hurt in a car accident.", "彼は自動車事故でけがをした。", "crash", "—", "incident（出来事）"],
+["electricity", "/ɪˌlekˈtrɪsəti/", "名", "電気", "Please don't waste electricity.", "電気をむだにしないでください。", "power", "—", "electric（電気の）"],
+["population", "/ˌpɑːpjuˈleɪʃən/", "名", "人口", "The population of this town is getting smaller.", "この町の人口は減ってきている。", "—", "—", "pollution（汚染）"],
+["pollution", "/pəˈluːʃən/", "名", "汚染、公害", "Air pollution is a big problem.", "大気汚染は大きな問題だ。", "—", "—", "population（人口）"],
+["energy", "/ˈenərdʒi/", "名", "エネルギー；元気", "We should save energy.", "私たちはエネルギーを節約すべきだ。", "power", "—", "allergy（アレルギー）"],
+["war", "/wɔːr/", "名", "戦争", "We hope there will be no more war.", "私たちは戦争がもう起きないことを願っている。", "—", "peace", "wore（着た）"],
+["peace", "/piːs/", "名", "平和", "Everyone wants peace.", "だれもが平和を望んでいる。", "—", "war", "piece（1切れ）"],
+["rule", "/ruːl/", "名", "規則、決まり", "We must follow the school rules.", "私たちは校則を守らなければならない。", "regulation", "—", "rural（いなかの）"],
+["news", "/nuːz/", "名", "ニュース、知らせ", "I have good news for you.", "あなたによい知らせがある。", "—", "—", "noise（物音）"],
+["trash", "/træʃ/", "名", "ごみ", "Please pick up the trash.", "ごみを拾ってください。", "garbage", "—", "crash（衝突）"],
+["citizen", "/ˈsɪtɪzən/", "名", "市民", "Every citizen has rights.", "すべての市民に権利がある。", "—", "—", "city（市）"],
+["factory", "/ˈfæktəri/", "名", "工場", "My uncle works in a factory.", "おじは工場で働いている。", "plant", "—", "faculty（学部）"],
+["message", "/ˈmesɪdʒ/", "名", "伝言、メッセージ", "Can I leave a message?", "伝言をお願いできますか。", "—", "—", "massage（マッサージ）"]],
+lif:[
+["health", "/helθ/", "名", "健康", "Sleep is important for your health.", "睡眠は健康にとって大切だ。", "—", "illness", "wealth（富）"],
+["fever", "/ˈfiːvər/", "名", "熱", "I have a fever today.", "私は今日熱がある。", "temperature", "—", "favor（好意）"],
+["headache", "/ˈhedeɪk/", "名", "頭痛", "I have a bad headache.", "私はひどい頭痛がする。", "—", "—", "heartache（心痛）"],
+["medicine", "/ˈmedɪsən/", "名", "薬", "Take this medicine after meals.", "食後にこの薬を飲みなさい。", "drug", "—", "medical（医療の）"],
+["exercise", "/ˈeksərsaɪz/", "名", "運動", "You should get more exercise.", "もっと運動したほうがいい。", "workout", "—", "excuse（言い訳）"],
+["hobby", "/ˈhɑːbi/", "名", "趣味", "My hobby is taking pictures.", "私の趣味は写真を撮ることだ。", "pastime", "—", "lobby（ロビー）"],
+["dream", "/driːm/", "名", "夢", "My dream is to become a teacher.", "私の夢は先生になることだ。", "—", "—", "drum（太鼓）"],
+["trouble", "/ˈtrʌbəl/", "名", "困ったこと、問題", "I had trouble with my computer.", "私はパソコンのことで困った。", "problem", "—", "travel（旅行する）"],
+["mistake", "/mɪˈsteɪk/", "名", "誤り、間違い", "Don't be afraid of making mistakes.", "間違うことを恐れないで。", "error", "—", "steak（ステーキ）"],
+["chance", "/tʃæns/", "名", "機会、チャンス", "This is a good chance to study abroad.", "これは留学するよい機会だ。", "opportunity", "—", "change（変化）"],
+["advice", "/ədˈvaɪs/", "名", "助言、アドバイス", "Thank you for your advice.", "アドバイスをありがとう。", "—", "—", "advise（助言する）"],
+["furniture", "/ˈfɜːrnɪtʃər/", "名", "家具", "We bought new furniture for the room.", "私たちはその部屋の新しい家具を買った。", "—", "—", "future（未来）"],
+["meal", "/miːl/", "名", "食事", "We have three meals a day.", "私たちは1日に3回食事をする。", "—", "—", "mail（郵便）"],
+["secret", "/ˈsiːkrət/", "名", "秘密", "Can you keep a secret?", "秘密を守れる？", "—", "—", "secretary（秘書）"],
+["smile", "/smaɪl/", "名", "笑顔、ほほえみ", "She always has a nice smile.", "彼女はいつもすてきな笑顔をしている。", "—", "—", "smell（におい）"],
+["voice", "/vɔɪs/", "名", "声", "Please speak in a loud voice.", "大きな声で話してください。", "—", "—", "choice（選択）"],
+["tooth", "/tuːθ/", "名", "歯", "I have a bad tooth.", "私は虫歯が1本ある。", "—", "—", "truth（真実）"],
+["habit", "/ˈhæbɪt/", "名", "習慣、くせ", "Getting up early is a good habit.", "早起きはよい習慣だ。", "custom", "—", "rabbit（ウサギ）"],
+["wallet", "/ˈwɑːlɪt/", "名", "財布", "I lost my wallet on the train.", "私は電車で財布をなくした。", "purse", "—", "wall（壁）"],
+["stomachache", "/ˈstʌməkeɪk/", "名", "腹痛", "I have a stomachache.", "私はおなかが痛い。", "—", "—", "headache（頭痛）"]],
+trv:[
+["passport", "/ˈpæspɔːrt/", "名", "パスポート", "Don't forget your passport.", "パスポートを忘れないで。", "—", "—", "password（パスワード）"],
+["ticket", "/ˈtɪkɪt/", "名", "切符、チケット", "I bought two tickets for the concert.", "私はコンサートのチケットを2枚買った。", "—", "—", "tickle（くすぐる）"],
+["flight", "/flaɪt/", "名", "（飛行機の）便、空の旅", "How was your flight?", "空の旅はどうでしたか。", "—", "—", "fright（恐怖）"],
+["souvenir", "/ˌsuːvəˈnɪr/", "名", "おみやげ、記念品", "I bought some souvenirs for my family.", "私は家族におみやげを買った。", "—", "—", "supervisor（監督者）"],
+["sightseeing", "/ˈsaɪtsiːɪŋ/", "名", "観光", "We went sightseeing in Nara.", "私たちは奈良へ観光に行った。", "—", "—", "sight（光景）"],
+["hotel", "/hoʊˈtel/", "名", "ホテル", "We stayed at a hotel near the sea.", "私たちは海の近くのホテルに泊まった。", "—", "—", "hostel（簡易宿泊所）"],
+["trip", "/trɪp/", "名", "旅行", "We enjoyed our school trip.", "私たちは修学旅行を楽しんだ。", "journey", "—", "tip（チップ）"],
+["traffic", "/ˈtræfɪk/", "名", "交通（量）", "There is a lot of traffic in the city.", "都会は交通量が多い。", "—", "—", "tragic（悲劇的な）"],
+["subway", "/ˈsʌbweɪ/", "名", "地下鉄", "Let's take the subway.", "地下鉄に乗ろう。", "underground", "—", "highway（幹線道路）"],
+["corner", "/ˈkɔːrnər/", "名", "角", "Turn left at the next corner.", "次の角を左に曲がってください。", "—", "—", "corn（トウモロコシ）"],
+["address", "/ˈædres/", "名", "住所", "Please write your address here.", "ここに住所を書いてください。", "—", "—", "actress（女優）"],
+["earth", "/ɜːrθ/", "名", "地球", "The earth goes around the sun.", "地球は太陽の周りを回っている。", "world", "—", "birth（誕生）"],
+["forest", "/ˈfɔːrɪst/", "名", "森", "Many animals live in the forest.", "多くの動物が森にすんでいる。", "woods", "—", "first（最初の）"],
+["island", "/ˈaɪlənd/", "名", "島", "Japan has many islands.", "日本には多くの島がある。", "—", "—", "Ireland（アイルランド）"],
+["lake", "/leɪk/", "名", "湖", "We went fishing in the lake.", "私たちは湖へ釣りに行った。", "—", "—", "late（遅れた）"],
+["sky", "/skaɪ/", "名", "空", "The sky is clear today.", "今日は空が晴れわたっている。", "—", "—", "ski（スキー）"],
+["snow", "/snoʊ/", "名", "雪", "We had a lot of snow this winter.", "この冬は雪がたくさん降った。", "—", "—", "slow（遅い）"],
+["wind", "/wɪnd/", "名", "風", "The wind is strong today.", "今日は風が強い。", "breeze", "—", "wing（つばさ）"],
+["view", "/vjuː/", "名", "眺め、景色", "The view from the top was beautiful.", "頂上からの眺めは美しかった。", "scenery", "—", "few（少しの）"],
+["world", "/wɜːrld/", "名", "世界", "English is used all over the world.", "英語は世界中で使われている。", "—", "—", "word（単語）"]],
+vb3:[
+["introduce", "/ˌɪntrəˈduːs/", "動", "紹介する", "Let me introduce myself.", "自己紹介をさせてください。", "present", "—", "produce（生産する）"],
+["imagine", "/ɪˈmædʒɪn/", "動", "想像する", "I can't imagine life without music.", "音楽のない生活は想像できない。", "picture", "—", "image（イメージ）"],
+["continue", "/kənˈtɪnjuː/", "動", "続ける", "Please continue your story.", "話を続けてください。", "go on", "stop", "contain（含む）"],
+["receive", "/rɪˈsiːv/", "動", "受け取る", "I received a letter from my friend.", "私は友達から手紙を受け取った。", "get", "send", "deceive（だます）"],
+["protect", "/prəˈtekt/", "動", "守る、保護する", "We should protect wild animals.", "私たちは野生動物を守るべきだ。", "defend", "—", "project（計画）"],
+["collect", "/kəˈlekt/", "動", "集める", "My brother collects stamps.", "兄は切手を集めている。", "gather", "—", "correct（正しい）"],
+["belong", "/bɪˈlɔːŋ/", "動", "（～に）所属する", "I belong to the brass band.", "私は吹奏楽部に所属している。", "—", "—", "along（～に沿って）"],
+["agree", "/əˈɡriː/", "動", "賛成する、同意する", "I agree with you.", "私はあなたに賛成だ。", "—", "disagree", "degree（度）"],
+["develop", "/dɪˈveləp/", "動", "発達させる、開発する", "The company developed a new robot.", "その会社は新しいロボットを開発した。", "—", "—", "envelope（封筒）"],
+["reach", "/riːtʃ/", "動", "着く、届く", "We reached the top of the mountain.", "私たちは山の頂上に着いた。", "arrive at", "leave", "rich（金持ちの）"],
+["spend", "/spend/", "動", "（時間・お金を）使う、過ごす", "I spent the weekend with my family.", "私は週末を家族と過ごした。", "—", "save", "send（送る）"],
+["save", "/seɪv/", "動", "救う；節約する", "He saved a little dog from the river.", "彼は川から子犬を救った。", "rescue", "waste", "safe（安全な）"],
+["share", "/ʃer/", "動", "分け合う、共有する", "Let's share this pizza.", "このピザを分け合おう。", "—", "—", "chair（いす）"],
+["wonder", "/ˈwʌndər/", "動", "～かなと思う", "I wonder where he is.", "彼はどこにいるのかな。", "—", "—", "wander（歩き回る）"],
+["prepare", "/prɪˈper/", "動", "準備する", "We prepared for the party.", "私たちはパーティーの準備をした。", "get ready", "—", "repair（修理する）"],
+["allow", "/əˈlaʊ/", "動", "許す", "My parents allowed me to go camping.", "両親は私がキャンプに行くのを許してくれた。", "let, permit", "forbid", "arrow（矢）"],
+["cheer", "/tʃɪr/", "動", "応援する、元気づける", "We cheered for our team.", "私たちは自分たちのチームを応援した。", "—", "—", "cheap（安い）"],
+["solve", "/sɑːlv/", "動", "解く、解決する", "Can you solve this problem?", "この問題を解けますか。", "—", "—", "serve（出す、仕える）"],
+["lose", "/luːz/", "動", "なくす；負ける", "Don't lose your key.", "かぎをなくさないで。", "—", "find, win", "loose（ゆるい）"],
+["hold", "/hoʊld/", "動", "持つ；開催する", "The festival is held every August.", "その祭りは毎年8月に開かれる。", "—", "—", "fold（折りたたむ）"]],
+aj3:[
+["comfortable", "/ˈkʌmftərbəl/", "形", "快適な、心地よい", "This chair is very comfortable.", "このいすはとても座り心地がよい。", "—", "uncomfortable", "comfort（快適さ）"],
+["convenient", "/kənˈviːniənt/", "形", "便利な", "This store is convenient for shopping.", "この店は買い物に便利だ。", "handy", "inconvenient", "conference（会議）"],
+["dangerous", "/ˈdeɪndʒərəs/", "形", "危険な", "It's dangerous to swim here.", "ここで泳ぐのは危険だ。", "—", "safe", "generous（気前のよい）"],
+["necessary", "/ˈnesəseri/", "形", "必要な", "Water is necessary for life.", "水は生命に必要だ。", "needed", "unnecessary", "necklace（ネックレス）"],
+["possible", "/ˈpɑːsəbəl/", "形", "可能な、できる", "Is it possible to finish it by tomorrow?", "明日までにそれを終えることはできますか。", "—", "impossible", "positive（前向きな）"],
+["serious", "/ˈsɪriəs/", "形", "深刻な；まじめな", "This is a serious problem.", "これは深刻な問題だ。", "—", "—", "series（シリーズ）"],
+["excited", "/ɪkˈsaɪtɪd/", "形", "わくわくした", "I'm excited about the trip.", "私は旅行にわくわくしている。", "—", "bored", "exciting（わくわくさせる）"],
+["surprised", "/sərˈpraɪzd/", "形", "驚いた", "I was surprised at the news.", "私はその知らせに驚いた。", "—", "—", "surprising（驚くべき）"],
+["nervous", "/ˈnɜːrvəs/", "形", "緊張した、不安な", "I was nervous before the speech.", "スピーチの前、私は緊張していた。", "—", "relaxed", "nerve（神経）"],
+["proud", "/praʊd/", "形", "誇りに思う", "I'm proud of my school.", "私は自分の学校を誇りに思う。", "—", "ashamed", "crowd（群衆）"],
+["international", "/ˌɪntərˈnæʃənəl/", "形", "国際的な", "Narita is an international airport.", "成田は国際空港だ。", "global", "domestic", "national（国の）"],
+["wonderful", "/ˈwʌndərfəl/", "形", "すばらしい", "We had a wonderful time.", "私たちはすばらしい時を過ごした。", "great", "terrible", "wonder（不思議）"],
+["strange", "/streɪndʒ/", "形", "奇妙な、不思議な", "I heard a strange sound.", "私は奇妙な音を聞いた。", "odd", "normal", "stranger（見知らぬ人）"],
+["safe", "/seɪf/", "形", "安全な", "This town is safe.", "この町は安全だ。", "—", "dangerous", "save（救う）"],
+["enough", "/ɪˈnʌf/", "形", "十分な", "We have enough time.", "私たちには十分な時間がある。", "—", "—", "rough（粗い）"],
+["ever", "/ˈevər/", "副", "今までに", "Have you ever been to Okinawa?", "沖縄に行ったことはありますか。", "—", "never", "every（毎～）"],
+["already", "/ɔːlˈredi/", "副", "すでに、もう", "I have already finished my homework.", "私はもう宿題を終えた。", "—", "yet", "ready（準備ができた）"],
+["recently", "/ˈriːsəntli/", "副", "最近", "I've been busy recently.", "私は最近忙しい。", "lately", "—", "resident（住民）"],
+["suddenly", "/ˈsʌdənli/", "副", "突然", "Suddenly it started to rain.", "突然雨が降り始めた。", "—", "—", "sadly（悲しげに）"],
+["finally", "/ˈfaɪnəli/", "副", "ついに、最後に", "Finally, we arrived at the hotel.", "ついに私たちはホテルに着いた。", "at last", "—", "finely（細かく）"]]
+};
+const CATS1=Object.assign({},CATS);Object.assign(CATS,CATS4,CATS3);
+const W=[];[['1',RAW],['3',RAW3],['4',RAW4]].forEach(([lv,R])=>{for(const c in R)for(const r of R[c])W.push({lv,id:r[0],cat:c,w:r[0],ipa:r[1],pos:r[2],ja:r[3],ex:r[4],exj:r[5],syn:r[6],ant:r[7],conf:r[8]})});
+const LW=()=>W.filter(x=>x.lv===S.lv),LC=()=>Object.keys(S.lv==='4'?CATS4:S.lv==='3'?CATS3:CATS1);
 const BY=Object.fromEntries(W.map(x=>[x.id,x]));
 
 /* ===================== 保存データ ===================== */
@@ -567,7 +697,7 @@ function render(){
   app.innerHTML=(VIEW==='pron'?'':!canSound()&&['home','listen','settings'].includes(VIEW)?NOTT:!canSound()&&VIEW==='quiz'?'<div class="nott" style="padding:8px 12px">音声が出ない画面です。Chrome（iPhoneはSafari）で開くと音声付きで学習できます。</div>':'')+({pron:vPron,home:vHome,listen:vListen,review:vReview,test:vTest,prog:vProg,quiz:vQuiz,result:vResult,record:vRecord,settings:vSettings})[VIEW]();
   if(VIEW==='quiz')updTimer();
 }
-const LVSEL=()=>`<div class="lvsel" role="group" aria-label="レベル"><button class="${S.lv==='1'?'on':''}" data-a="lv" data-v="1"><b>英検1級</b><small>上級語彙 120語</small></button><button class="${S.lv==='4'?'on':''}" data-a="lv" data-v="4"><b>英検4級</b><small>中学基礎 120語</small></button></div>`;
+const LVSEL=()=>`<div class="lvsel" role="group" aria-label="レベル"><button class="${S.lv==='1'?'on':''}" data-a="lv" data-v="1"><b>英検1級</b><small>上級語彙 120語</small></button><button class="${S.lv==='3'?'on':''}" data-a="lv" data-v="3"><b>英検3級</b><small>中学卒業 120語</small></button><button class="${S.lv==='4'?'on':''}" data-a="lv" data-v="4"><b>英検4級</b><small>中学基礎 120語</small></button></div>`;
 function vHome(){
   const d=today(),lv=titleLv(),sk=streak(),p=getP()||{step:0},wk=weakIds().length,due=dueIds().length;
   const pct=Math.min(100,Math.round(d.q/S.goal*100));
@@ -584,7 +714,7 @@ function vHome(){
    <button class="menu" data-a="go" data-v="test">${ICO.test}<b>実力テスト</b><span>20問・リスニング＋大問1形式</span></button>
    <button class="menu" data-a="go" data-v="record">${ICO.rec}<b>合格への記録</b><span>成績・称号・苦手単語帳</span></button>
   </div>
-  ${S.lv==='4'?`<button class="menu" style="width:100%;min-height:88px;margin-bottom:14px" data-a="go" data-v="pron">${ICO.mic}<b>発音チャレンジ</b><span>単語を声に出して読み、発音を採点します（Chrome向け）</span></button>`:''}
+  ${S.lv!=='1'?`<button class="menu" style="width:100%;min-height:88px;margin-bottom:14px" data-a="go" data-v="pron">${ICO.mic}<b>発音チャレンジ</b><span>単語を声に出して読み、発音を採点します（Chrome向け）</span></button>`:''}
   <p class="msg">${MSGS[new Date().getDate()%MSGS.length]}</p>
   <div class="row" style="justify-content:center"><button class="ghost" data-a="go" data-v="settings">設定・データの引き継ぎ</button></div>`;
 }
@@ -667,7 +797,7 @@ function vRecord(){
   <section class="card"><h3>日別学習履歴（14日間・解いた問題数）</h3><div class="hist">${days.map(([d,v])=>`<div><em>${v.q||''}</em><i class="${v.goal?'g':''}" style="height:${Math.round(v.q/mx*100)}%"></i><small>${d.getDate()}</small></div>`).join('')}</div><p class="mut" style="margin:6px 0 0">枠付きの棒は目標達成日です。</p></section>
   <section class="card"><h3>カテゴリー別の理解度</h3>${LC().map(c=>{const ws_=LW().filter(x=>x.cat===c),a=ws_.reduce((t,x)=>t+((st(x.id)||{}).c||0),0),b=ws_.reduce((t,x)=>t+((st(x.id)||{}).c||0)+((st(x.id)||{}).w||0),0),l=ws_.filter(x=>st(x.id)&&st(x.id).st>=0).length,p=b?Math.round(a/b*100):0;
    return `<div class="cat"><div class="row"><span>${CATS[c]}</span><span class="mut">正答率 ${b?p+'%':'—'}・学習 ${l}/${ws_.length}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')}</section>
-  ${S.lv==='4'?pronStats():''}
+  ${S.lv!=='1'?pronStats():''}
   <section class="card"><h3>称号</h3><ul class="ladder">${TITLES.map((t,i)=>`<li class="${i<=lv?'got':''}"><span class="lv">${i+1}</span><div><b>${esc(t.n)}</b><div class="mut">${esc(t.req)}</div></div></li>`).join('')}</ul></section>
   <section class="card"><h3>バッジ</h3><div class="badges">${BD.map(b=>`<div class="bd ${b[1]?'':'off'}">${medal(0,b[1])}${b[0]}${b[2]&&b[1]?'<br>'+b[2]:''}</div>`).join('')}</div></section>
   <section class="card"><h3>単語帳</h3><div class="tabs">${[['all','すべて'],['weak','苦手'],['mas','完全習得'],['new','未学習']].map(t=>`<button class="${recTab===t[0]?'on':''}" data-a="rtab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
@@ -739,7 +869,7 @@ function startStep(){
   startSes({mode:'test',label,prog:3,limit:lim,requeue:false,queue:ids.map((id,k)=>mkQ(id,k%2?'cloze':'listen'))});
 }
 
-/* ===================== 発音チャレンジ（英検4級） ===================== */
+/* ===================== 発音チャレンジ（英検3級・4級） ===================== */
 let DICT=null,PR=null,REC=null;
 const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
 const canMic=()=>!!DICT||!!SRC;
@@ -769,9 +899,9 @@ function scorePron(target,heard){
   return{score:Math.max(0,Math.round(Math.min(85,best*90)))};
 }
 function pronMsg(sc){return sc>=100?'はっきり聞き取れました！ すばらしい発音です。':sc>=90?'とても良い発音です！':sc>=70?'おしい！ お手本をもう一度聞いて、まねしてみよう。':'間違いは成長のチャンス！ お手本を聞いてもう一度挑戦しよう！'}
-function pronStats(){const v=Object.entries(S.pron).filter(([id])=>BY[id]&&BY[id].lv==='4').map(e=>e[1]);
+function pronStats(){const v=Object.entries(S.pron).filter(([id])=>BY[id]&&BY[id].lv===S.lv).map(e=>e[1]);
   const avg=v.length?Math.round(v.reduce((a,x)=>a+x.best,0)/v.length):0;
-  return `<section class="card"><h3>発音チャレンジ（英検4級）</h3><div class="stat3"><div><b>${v.length}</b><small>挑戦した単語</small></div><div><b>${v.length?avg:'—'}</b><small>平均（最高点）</small></div><div><b>${v.filter(x=>x.best>=90).length}</b><small>90点以上</small></div></div></section>`}
+  return `<section class="card"><h3>発音チャレンジ（英検${S.lv}級）</h3><div class="stat3"><div><b>${v.length}</b><small>挑戦した単語</small></div><div><b>${v.length?avg:'—'}</b><small>平均（最高点）</small></div><div><b>${v.filter(x=>x.best>=90).length}</b><small>90点以上</small></div></div></section>`}
 function vPron(){
   const back='<button class="ghost" data-a="pronQuit">← ホーム</button>';
   if(!PR){const weak=LW().filter(x=>isRev(x.id)).length;
