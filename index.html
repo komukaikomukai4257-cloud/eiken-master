@@ -87,7 +87,7 @@ h3{font-size:16px;color:var(--gold2)}
 .mic{width:min(42vw,150px);aspect-ratio:1;border-radius:50%;background:var(--bg3);border:3px solid var(--gold);color:var(--gold2);display:grid;place-items:center;margin:10px auto 4px}
 .mic svg{width:44%;height:44%}
 .mic.on{background:var(--ng);border-color:var(--ng);color:#2a1206;animation:pulse 1s ease-in-out infinite}
-.mic:disabled{opacity:.4}
+.mic.ready{background:var(--gold);color:#1a1405;animation:pulse 1.2s ease-in-out infinite}.mic:disabled{opacity:.4}
 .score{font-size:64px;font-weight:700;color:var(--gold2);line-height:1;text-align:center}
 .score small{font-size:22px}
 .heard{text-align:center;font-size:15px;color:var(--mut);margin:6px 0}
@@ -775,7 +775,7 @@ function pronStats(){const v=Object.entries(S.pron).filter(([id])=>BY[id]&&BY[id
 function vPron(){
   const back='<button class="ghost" data-a="pronQuit">← ホーム</button>';
   if(!PR){const weak=LW().filter(x=>isRev(x.id)).length;
-    return back+`<h2>発音チャレンジ</h2><p class="mut">お手本の音声が流れたあと、そのまま英単語を声に出して読みます（ボタンを押す必要はありません）。100点で自動的に次の単語へ。100点が出ないときは同じ単語を最大5回まで練習し、100点に届かなかった単語は「復習枠」に入ります。</p>
+    return back+`<h2>発音チャレンジ</h2><p class="mut">お手本の音声が流れたあと、マイクボタンを押して英単語を声に出して読みます。100点で自動的に次の単語へ。100点が出ないときは同じ単語を最大5回まで練習し、100点に届かなかった単語は「復習枠」に入ります。</p>
     ${canMic()?'<p class="mut">初回はマイクの使用許可を求められます。「許可」を選んでください。</p>':`<div class="nott"><b>この画面では発音チャレンジが使えません</b><br>Chromeで開くと使えます。</div>`}
     ${pronStats()}<div style="display:grid;gap:10px"><button class="btn" data-a="pronGo" data-v="all" ${canMic()?'':'disabled'}>10語に挑戦する</button>
     <button class="btn sub" data-a="pronGo" data-v="weak" ${canMic()&&weak?'':'disabled'}>復習枠に挑戦（100点未満 ${weak}語）</button></div>
@@ -786,11 +786,11 @@ function vPron(){
     <ul class="wl">${ks.map(k=>`<li><button class="spk" data-a="say" data-v="${esc(k)}">${ICO.spk}</button><span class="j"><span class="w">${esc(k)}</span>${esc(BY[k].ja)}</span><b style="color:var(--gold2);white-space:nowrap">${r[k]}点${r[k]>=100?'':'<br><small class="mut">復習枠へ</small>'}</b></li>`).join('')}</ul>
     <div style="display:grid;gap:10px;margin-top:14px"><button class="btn" data-a="pronGo" data-v="all">もう一度10語に挑戦</button><button class="btn sub" data-a="pronQuit">ホームへ</button></div>`}
   const x=BY[id],res=PR.cur,listening=REC&&!REC.done,ph=PR.phase;
-  const status=listening?'聞き取り中…　'+esc(REC.partial||''):ph==='model'?'お手本を聞いてね。終わったらすぐに読もう':ph==='next'?(res&&res.score===100?'100点！ 次の単語へ進みます…':'5回挑戦しました。次の単語へ進みます…'):ph==='retry'?'お手本のあとに、もう一度読んでみよう':!PR.auto?'一時停止中。「再開」を押すと続きから始めます':'';
+  const status=listening?'聞き取り中…　'+esc(REC.partial||''):ph==='model'?'お手本を聞いてね。終わったらマイクボタンを押して読もう':ph==='next'?(res&&res.score===100?'100点！ 次の単語へ進みます…':'5回挑戦しました。次の単語へ進みます…'):ph==='retry'?'お手本のあとに、マイクボタンを押してもう一度読もう':ph==='ready'?'マイクボタンを押して、英単語を読もう':!PR.auto?'一時停止中。「再開」を押すと続きから始めます':'';
   return `<div class="qtop"><button class="ghost" data-a="pronQuit">✕ 中断</button><span class="sp">発音チャレンジ　${PR.i+1} / ${PR.ids.length}</span><span class="combo">${Math.min(PR.att+(ph==='next'?0:1),MAXA)}/${MAXA}回目</span></div><div class="bar"><i style="width:${PR.i*10}%"></i></div>
   <section class="card" style="margin-top:12px;text-align:center"><span class="chip">${CATS[x.cat]}</span><div class="pr-word en">${esc(x.w)}</div><div class="mut">${esc(x.ipa)}　${esc(x.ja)}</div>
   <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm sub" data-a="pronModel">${ICO.spk} お手本</button><button class="btn sm sub" data-a="pronSlow">ゆっくり</button></div></section>
-  <button class="mic ${listening?'on':''}" data-a="mic" aria-label="${listening?'聞き取りを止める':'今すぐ話す'}" ${canMic()?'':'disabled'}>${ICO.mic}</button>
+  <button class="mic ${listening?'on':ph==='ready'?'ready':''}" data-a="mic" aria-label="${listening?'聞き取りを止める':'今すぐ話す'}" ${canMic()?'':'disabled'}>${ICO.mic}</button>
   <p class="heard" id="heard">${status}</p>
   ${res?(res.jp?`<div class="fb ng">日本語として聞き取られました。もう一度、英語ではっきり読んでみよう。</div>`:res.score==null?`<div class="fb ng">うまく聞き取れませんでした。静かな場所で、はっきり読んでみよう。</div>`:
     `<div class="score">${res.score}<small>点</small></div><p class="heard">聞き取られた言葉：<b>${esc(res.heard)}</b></p><div class="fb ${res.score>=100?'ok':'ng'}">${pronMsg(res.score)}</div>`):''}
@@ -802,8 +802,8 @@ const isRev=id=>{const p=S.pron[id];return !!p&&(p.rev!=null?p.rev:p.best<100)};
 function pronPlay(slow){
   if(!PR||!PR.ids[PR.i])return;discardRec();const tok=++PR.tok;PR.phase='model';render();
   let fired=false;const goL=()=>{if(fired||!PR||PR.tok!==tok||PR.phase!=='model')return;fired=true;
-    if(!PR.auto){PR.phase='idle';return render()}
-    setTimeout(()=>{if(PR&&PR.tok===tok&&PR.phase==='model')startRec()},250)};
+    PR.phase=PR.auto?'ready':'idle';render();
+    };
   speak(BY[PR.ids[PR.i]].w,slow,goL);setTimeout(goL,slow?6500:4500);
 }
 function nextWord(){
@@ -824,7 +824,7 @@ function startRec(){
     r.onresult=e=>{if(!REC||REC.done)return;let fin='',part='';const alts=[];
       for(let i=0;i<e.results.length;i++){const res=e.results[i];if(res.isFinal){fin+=res[0].transcript;for(let k=0;k<res.length;k++)alts.push(res[k].transcript)}else part+=res[0].transcript}
       if(part)REC.partial=part;if(fin){REC.text+=' '+fin;REC.alts=alts;finishRec()}else updHeard()};
-    r.onerror=e=>{if(!REC||REC.done)return;if(e.error==='not-allowed'||e.error==='service-not-allowed'){REC=null;PR.auto=false;PR.phase='idle';toast('マイクの使用が許可されていません。ブラウザの設定で許可してください');render()}else finishRec()};
+    r.onerror=e=>{if(!REC||REC.done)return;if(e.error==='not-allowed'||e.error==='service-not-allowed'){REC=null;PR.auto=false;PR.phase='idle';toast('マイクを使えません。Chromeで開き、マイクの使用を許可してください');render()}else finishRec()};
     r.onend=()=>{if(REC&&!REC.done)finishRec()};
     try{r.start()}catch(e){REC=null;PR.auto=false;PR.phase='idle';toast('聞き取りを開始できませんでした。マイクボタンを押してください');return render()}
     REC.timer=setTimeout(()=>{if(REC&&!REC.done){stopRec();setTimeout(finishRec,1200)}},7000);
